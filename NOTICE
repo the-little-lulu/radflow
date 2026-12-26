@@ -1,0 +1,68 @@
+﻿radflow
+Copyright (C) 2026 YoluDeer contributors
+
+本程序为自由软件：你可以依据自由软件基金会（Free Software Foundation）发布的
+GNU 通用公共许可证（GNU General Public License）第 2 版，或（由你选择）任何
+更新版本的条款，重新分发和/或修改本程序。
+
+This program is free software; you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation; either version 2 of the License, or (at your option) any later
+version.
+
+许可证标识（SPDX）：GPL-2.0-or-later
+许可证全文：见仓库根目录 LICENSE（GNU GPL v2 官方全文，未作任何修改）。
+
+本程序按“现状”提供。在适用法律允许的范围内，不附带任何担保，甚至不附带适销性或
+特定用途适用性的默示担保；具体担保与责任限制以 LICENSE 第 15、16 条为准。
+
+使用提示：本项目面向医学影像组学研究，不构成医疗器械、诊断或治疗建议，也不构成
+额外的许可限制。使用者应自行取得必要的伦理批准与知情同意，或确认符合适用的豁免条件，
+并遵守个人信息保护、数据安全和医疗数据相关法律法规。
+
+----------------------------------------------------------------------
+第三方依赖及其许可证：
+
+  pyradiomics     BSD-3-Clause
+  numpy           BSD-3-Clause
+  pandas          BSD-3-Clause
+  scipy           BSD-3-Clause
+  scikit-learn    BSD-3-Clause
+  xgboost         Apache-2.0
+  lightgbm        MIT
+  matplotlib      PSF / BSD
+  seaborn         BSD-3-Clause
+  SimpleITK       Apache-2.0
+  nibabel         MIT
+  pydicom         MIT
+  tqdm            MPL-2.0 / MIT
+  pytest          MIT (development/test)
+  PyYAML          MIT
+  openpyxl        MIT
+  skops           MIT
+  shap            MIT
+  numba           BSD-2-Clause
+  llvmlite        BSD-2-Clause
+  slicer          MIT
+
+SHAP 及其新增运行时依赖登记（名称、版本、许可证、上游地址）：
+
+  SHAP 0.46.0 | MIT | https://github.com/shap/shap
+  numba 0.68.1 | BSD-2-Clause | https://github.com/numba/numba
+  llvmlite 0.50.0 | BSD-2-Clause | https://github.com/numba/llvmlite
+  slicer 0.0.8 | MIT | https://github.com/interpretml/slicer
+
+Excel 输出依赖登记（名称、版本、许可证、上游地址）：
+
+  openpyxl 3.1.5 | MIT | https://openpyxl.readthedocs.io/
+
+新增模型依赖登记（名称、版本、许可证、上游地址）：
+
+  XGBoost 2.1.4 | Apache-2.0 | https://github.com/dmlc/xgboost
+  LightGBM 4.5.0 | MIT | https://github.com/microsoft/LightGBM
+
+说明：SimpleITK 与 XGBoost 为 Apache-2.0 许可。Apache-2.0 与 GPLv3 兼容、与 GPLv2 不兼容。
+这些依赖由使用者另行安装，本仓库不捆绑其源码或二进制文件。若进行一体化打包或分发，
+应重新评估许可证兼容性，并附带相应的版权、许可证及 NOTICE 材料。
+
+完整许可证文本见各依赖包的发行版。

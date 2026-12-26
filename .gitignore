@@ -1,0 +1,78 @@
+# ===== 用户真实影像数据（临床数据绝不入仓）=====
+*.nii
+*.nii.gz
+*.dcm
+*.dicom
+*.zip
+*.rar
+*.7z
+
+# Local reference materials are not uploaded
+jupyter_data/
+
+# Local data: all files ignored except directory placeholders and data/README.md
+/data/**
+!/data/**/
+!/data/**/.gitkeep
+!/data/README.md
+
+# Clinical and statistical tables at the repository root
+/*.csv
+/*.xlsx
+/*.xls
+/*.tsv
+/*.parquet
+
+# ===== AI 协作者本地指令（不入库）=====
+CLAUDE.md
+
+# ===== 配置文件：只传模板 example，本地实际配置不入库 =====
+config.yaml
+config_*.yaml
+!config.example.yaml
+
+# ===== 设计文档与 SDD：内部资料，全部不入库 =====
+# docs/ 下所有文档（含 constitution、溯源、指南、SDD 各章节）均仅保留在本地
+docs/
+# 兜底：无论放在仓库哪个位置，SDD 命名的文件一律忽略
+*SDD*
+*sdd*
+
+# ===== 运行产物 =====
+output/
+features/
+results/
+split_info/
+
+# 本地自动化测试代码不上传
+/tests/
+/pytest.ini
+
+# ===== Python =====
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+env/
+*.egg-info/
+.pytest_cache/
+.pytest_tmp/
+
+# ===== Jupyter / 系统 / 编辑器 =====
+.ipynb_checkpoints/
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+
+
+# DICOM 原始数据与转换临时目录
+raw_dicom/
+*.bval
+*.bvec
+*.json
+# Local test cohort
+/100/
+# Completed local research plan
+/research_plan.md
+/research_plan.md.tmp

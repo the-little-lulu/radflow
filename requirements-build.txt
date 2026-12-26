@@ -1,0 +1,5 @@
+# pyradiomics==3.0.1 首次源码构建所需（Python 3.10/3.11, 64-bit）
+# 先安装本文件，再按 README 使用 --no-build-isolation 安装 pyradiomics。
+numpy>=1.24,<2.0
+setuptools>=61
+wheel

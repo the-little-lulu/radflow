@@ -1,0 +1,200 @@
+# radflow 项目配置模板：由 Codex 根据实际数据复制和调整
+# 约束：所有业务参数只允许出现在本文件；路径相对本文件解析，不写死盘符。
+# v0.1 支持的影像与 ROI 格式仅限 .nii / .nii.gz，影像与 ROI 去掉后缀后文件名必须完全相等。
+
+project:
+  name: my_project
+  work_dir: ./output          # 常规流程产物写入该目录，重跑同名覆盖；派生数据目录按各专项配置
+  random_seed: 42             # 全部随机过程统一使用的种子
+
+data:
+  image_dir: ./data/images
+  mask_dir: ./data/masks/Read A  # 第二位医生使用 ./data/masks/Read B
+  preprocess_dir: ./data/preprocess  # 预处理结果写入其 image/ 与 mask/ 子目录
+  input_is_preprocessed: false       # true 时直接读取当前 image_dir/mask_dir，跳过已确认完成的预处理
+  image_suffix: .nii.gz       # 仅允许 .nii 或 .nii.gz
+  mask_suffix: .nii.gz
+  clinical_csv: ./data/clinical.csv  # group 队列；仅提取特征时可缺失，split/train 前必须补齐
+  feature_csv: ./output/features/Read A/feature.csv  # 按实际输出填写；多 label 通常为 feature_labelN.csv；ICC 后改为 ICC_after 下的同名表
+  id_column: ID               # 临床表与特征数据共有的主键列
+  label_column: label         # 二分类结局标签列；v0.1 仅接受 0/1，1 为阳性
+  group_column: group         # 病人分组列；临床表没有该列时，默认一个 ID 即一个病人
+
+roi_expansion:                # 仅 expand 命令使用，不随 extract/run 自动执行
+  source_label: 1             # 被扩张的肿瘤 label，原值得以保留
+  ring_label: 2               # 新增瘤周环 label；不得与已有 label 冲突
+  radius_pixels: 2            # i/j 平面方形膨胀半径，单位为体素，不沿 z 轴扩张
+  output_dir: ./data/masks_pad_out  # 必须与当前 image_dir/mask_dir 分开，文件名保持不变
+
+extraction:
+  pyradiomics_yaml: ./params/pyradiomics_CT.yaml  # 三选一：CT / MR / US
+  # 已完成的重采样或灰度标准化须与 YAML 设置保持一致，避免重复处理
+  n_jobs: 1                   # 宪法默认保守值，结果顺序与单进程一致
+  # Image preprocessing is configured in params YAML under radflow.preprocessing.
+  # normalization.method: zscore / minus1_1 / zero_255 / none.
+
+# 数据划分：v0.1 只做两分法（训练 + 验证），独立测试集留待未来版本
+split:
+  train_ratio: 0.7            # 训练:验证 = 7:3，可在配置中调整
+  stratify_by_label: true     # 按标签分层，保证两侧阴/阳性齐全且数量相近
+  cv_enabled: false           # 默认不做交叉验证；置 true 后在训练集内做 K 折
+  cv_folds: 5                 # 仅 cv_enabled: true 时生效；任一类病例少于折数会报错
+  repeats: 10                 # 默认 10 次独立 7:3 分层划分；CV 开启时只执行 1 轮
+  output_dir: ./data/split    # 每轮生成 group_1.csv ... group_N.csv，供下游逐轮使用
+
+# 默认顺序：z-score -> 低方差 -> Pearson 高相关 -> mRMR -> LASSO（L1 逻辑回归）
+# 五个步骤可独立关闭；省略 steps 或其中某个开关时，该步骤默认开启
+# 所有开启的步骤只在训练集上学习，验证集只套用规则；特征清单确定后冻结，不重跑、不重训
+selection:
+  steps:
+    zscore: true
+    variance: true
+    pearson: true
+    mrmr: true
+    lasso: true
+  normalize: zscore           # zscore 步骤开启时使用；统计量仅来自训练集，scaler 随模型包保存
+  variance_threshold: 0.0     # 0.0 表示只剔除恒定特征
+  corr_method: pearson
+  corr_threshold: 0.9         # |r| > 0.9 的成对特征保留列序靠前者
+  corr_keep: first
+  mrmr_n_features: 15      # mRMR 最多保留特征数；候选不足时全部保留，仅在训练集排序
+  lasso_cv_folds: 5           # LASSO 内部选 lambda 的交叉验证折数，只在训练集内进行
+  lasso_cv_points: 100        # 正则化路径点数
+  coef_threshold: 1.0e-6      # 系数绝对值小于该值判为零特征；筛后 0 特征即报错中止
+  icc_threshold: 0.75         # 仅 icc 命令使用：保留 ICC(2,1) 严格大于该值的特征
+
+modeling:
+  models: [LR, SVM, KNN, RandomForest, ExtraTrees, XGBoost, LightGBM, MLP]
+  lr:
+    penalty: l2
+    C: 1.0
+  svm:
+    kernel: linear
+    probability: true         # 产出预测概率，供 ROC/DCA 使用
+    C: 1.0
+  knn:
+    n_neighbors: 5
+    weights: uniform
+    metric: minkowski
+    p: 2
+    n_jobs: 1
+  random_forest:
+    n_estimators: 500
+    max_depth: null
+    min_samples_split: 2
+    min_samples_leaf: 1
+    max_features: sqrt
+    bootstrap: true
+    n_jobs: 1
+  extra_trees:
+    n_estimators: 500
+    max_depth: null
+    min_samples_split: 2
+    min_samples_leaf: 1
+    max_features: sqrt
+    bootstrap: false
+    n_jobs: 1
+  xgboost:
+    n_estimators: 300
+    max_depth: 3
+    learning_rate: 0.05
+    subsample: 0.8
+    colsample_bytree: 0.8
+    min_child_weight: 1
+    gamma: 0.0
+    reg_alpha: 0.0
+    reg_lambda: 1.0
+    objective: binary:logistic
+    eval_metric: logloss
+    tree_method: hist
+    n_jobs: 1
+  lightgbm:
+    n_estimators: 300
+    learning_rate: 0.05
+    num_leaves: 15
+    max_depth: -1
+    subsample: 0.8
+    subsample_freq: 1
+    colsample_bytree: 0.8
+    min_child_samples: 20
+    reg_alpha: 0.0
+    reg_lambda: 1.0
+    objective: binary
+    verbosity: -1
+    n_jobs: 1
+  mlp:
+    hidden_layer_sizes: [32]
+    activation: relu
+    solver: adam
+    alpha: 0.001
+    learning_rate_init: 0.001
+    max_iter: 3000
+    early_stopping: false
+  threshold: youden           # 训练集上按约登指数定阈值，验证集强制沿用
+  ci_method: delong           # AUC 的 95% 置信区间用 DeLong 法
+  grid_search: true           # true 时仅在训练集内部做分层 CV 网格搜索，验证集不参与
+  grid_search_cv_folds: 5
+  grid_search_scoring: roc_auc
+  grid_search_n_jobs: 1
+  param_grids:
+    LR:
+      C: [0.01, 0.1, 1.0, 10.0]
+    SVM:
+      C: [0.01, 0.1, 1.0, 10.0]
+    KNN:
+      n_neighbors: [3, 5, 9]
+      weights: [uniform, distance]
+    RandomForest:
+      n_estimators: [300, 500]
+      max_depth: [null, 5, 10]
+    ExtraTrees:
+      n_estimators: [300, 500]
+      max_depth: [null, 5, 10]
+    XGBoost:
+      n_estimators: [200, 300]
+      max_depth: [3, 5]
+      learning_rate: [0.05, 0.1]
+    LightGBM:
+      n_estimators: [200, 300]
+      max_depth: [3, 5]
+      learning_rate: [0.05, 0.1]
+    MLP:
+      hidden_layer_sizes: [[16], [32]]
+      alpha: [0.001, 0.01]
+  smote: false                # v0.1 仅允许 false，不做任何自动采样
+
+report:
+  language: zh
+  markdown_report: true       # v0.1 只产出 Markdown 中文报告，不做 Word/PDF
+  figure_format: png
+  figure_dpi: 300
+  calibration_bins: 6         # 校准曲线分箱数
+  dca_threshold_min: 0.01     # 决策曲线阈值概率范围
+  dca_threshold_max: 0.99
+  dca_threshold_step: 0.01    # 决策曲线阈值步长
+  baseline_csv: null          # 可选临床基线表，例如 ./data/clinic.csv；null 时仅输出样本/标签计数
+  baseline_continuous_columns: []  # baseline_csv 中按连续变量统计的列，例如 [Age]；其余列按分类变量
+  figures: [roc, roc_summary, confusion_matrix, calibration, dca, baseline_table]
+
+shap:
+  enabled: false  # 仅控制手动 shap 命令；train/select/run 不会自动执行 SHAP
+  model: null  # 正式复核 AUC 后，手动填写最终确认的 LR/SVM/KNN/RandomForest/ExtraTrees/XGBoost/LightGBM/MLP
+  datasets: [train, valid]   # train/valid 分开计算，不混合样本
+  max_display: 20
+  background_samples: 20  # KNN/SVM/MLP 等模型的 KernelSHAP 训练集背景聚类数上限
+  save_values: true
+  waterfall_dataset: valid
+  waterfall_sample_id: null  # 非 null 时为该 ID 生成一张 Waterfall 图；null 时只生成全局图
+
+# 可选的手动多签名比较：至少两个签名，各自独立筛选并使用显式指定的算法
+# 结果统一写入 <work_dir>/comparison/split_N；模型文件名带签名名称前缀
+# IDI/NRI 方向为 signature_1 - signature_2；NRI 使用各签名训练集 Youden 阈值
+comparison:
+  split: 1                     # compare 默认使用的 group_N.csv 轮次；命令行 --split 可覆盖
+  signatures:
+    - name: Signature A        # 英文显示名称，用于指标表和热图
+      feature_csv: ./output/features/signature_a.csv
+      model: null              # 填写 LR/SVM/KNN/RandomForest/ExtraTrees/XGBoost/LightGBM/MLP
+    - name: Signature B
+      feature_csv: ./output/features/signature_b.csv
+      model: null              # 两个签名可以使用不同算法；null 时 compare 会提示先填写

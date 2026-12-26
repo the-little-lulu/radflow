@@ -1,0 +1,23 @@
+# Optional radflow.preprocessing can be added for a confirmed study plan.
+# normalization.method: zscore / minus1_1 / zero_255 / none.
+# Keep native PyRadiomics resampling/normalization consistent with prior steps.
+# Editable initial template for single-frame 2D grayscale ultrasound; not a required standard.
+setting:
+  binCount: 64
+  preCrop: true
+  correctMask: true
+  minimumROIDimensions: 2
+  force2D: true
+  force2Ddimension: 0
+
+imageType:
+  Original: {}
+
+featureClass:
+  shape2D:
+  firstorder:
+  glcm:
+  glrlm:
+  glszm:
+  gldm:
+  ngtdm:

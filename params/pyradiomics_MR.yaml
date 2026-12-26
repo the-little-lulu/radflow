@@ -1,0 +1,54 @@
+# 参数依据 PyRadiomics
+
+# radflow preprocessing; removed before PyRadiomics schema validation.
+# Enabled order: N4 -> full-image resampling -> whole-image normalization.
+# method: zscore / minus1_1 / zero_255 / none.
+radflow:
+  preprocessing:
+    n4:
+      otsu_bins: 200
+      max_iterations: [50, 50, 50, 50]
+      convergence_threshold: 0.001
+      spline_order: 3
+      wiener_filter_noise: 0.01
+      bias_field_fwhm: 0.15
+      geometry_atol: 1.0e-6
+    resample:
+      spacing: [1.0, 1.0, 1.0]
+      interpolator: sitkBSpline
+    normalization:
+      method: zscore
+      scope: whole_image
+      ddof: 1
+
+setting:
+  # radflow 已在内存中完成 N4、重采样和 z-score；以下 PyRadiomics 原生步骤必须关闭
+  normalize: false           # radflow 已完成整幅 z-score；不设置 normalizeScale 与 voxelArrayShift
+
+  # 关闭 PyRadiomics 自带的 ROI 包围盒重采样；radflow 已完成完整影像重采样
+  resampledPixelSpacing: null
+  interpolator: sitkBSpline  # 仅在 resampledPixelSpacing 非 null 时生效
+  preCrop: true
+  correctMask: true
+  minimumROIDimensions: 2
+
+  # 输入为内存内 z-score 后的影像，binWidth 保持 0.1
+  # Re-check binWidth when switching from zscore to another normalization.
+  binWidth: 0.1
+  label: 1
+
+imageType:
+  Original: {}
+  # LoG sigma 保持 2.0–5.0
+  LoG:
+    sigma: [2.0, 3.0, 4.0, 5.0]
+  Wavelet: {}
+
+featureClass:
+  shape:
+  firstorder:
+  glcm:
+  glrlm:
+  glszm:
+  gldm:
+  ngtdm:
